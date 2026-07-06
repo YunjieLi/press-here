@@ -1,0 +1,46 @@
+<svg width="300" height="300" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+  <g fill="none" stroke="#173f6b" stroke-width="10" stroke-linecap="square" stroke-linejoin="round">
+    <!-- Vertical bar of cross -->
+    <line x1="150" y1="30" x2="150" y2="230"/>
+    <!-- Horizontal bar of cross -->
+    <line x1="90" y1="95" x2="210" y2="95"/>
+  </g>
+
+  <!-- Left hand (palm up, fingers up-right) -->
+  <g fill="none" stroke="#173f6b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M118 150
+             C108 138 96 132 88 138
+             C82 142 84 150 90 154
+             L104 163"/>
+    <path d="M104 163 C92 158 80 156 74 162 C68 168 72 176 80 178 L96 180"/>
+    <path d="M96 180 C86 180 78 184 76 190 C74 196 80 202 88 200 L100 196"/>
+    <path d="M100 196 C92 198 86 204 88 210 C90 216 98 216 104 212 L112 206"/>
+    <path d="M112 206 L150 178"/>
+    <path d="M88 138 L150 150"/>
+  </g>
+
+  <!-- Right hand mirrored -->
+  <g fill="none" stroke="#173f6b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M182 150
+             C192 138 204 132 212 138
+             C218 142 216 150 210 154
+             L196 163"/>
+    <path d="M196 163 C208 158 220 156 226 162 C232 168 228 176 220 178 L204 180"/>
+    <path d="M204 180 C214 180 222 184 224 190 C226 196 220 202 212 200 L200 196"/>
+    <path d="M200 196 C208 198 214 204 212 210 C210 216 202 216 196 212 L188 206"/>
+    <path d="M188 206 L150 178"/>
+    <path d="M212 138 L150 150"/>
+  </g>
+
+  <!-- Stigmata dots -->
+  <circle cx="122" cy="158" r="6" fill="#c0312b"/>
+  <circle cx="178" cy="158" r="6" fill="#c0312b"/>
+
+  <!-- Folded stole / cloth diagonal across the hands -->
+  <g fill="#173f6b">
+    <path d="M70 230 L210 150 L232 188 L92 268 Z"/>
+  </g>
+  <g fill="#ffffff">
+    <path d="M210 150 L232 188 L218 196 L196 158 Z"/>
+  </g>
+</svg>

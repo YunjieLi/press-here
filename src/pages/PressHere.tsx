@@ -6746,26 +6746,117 @@ const MJ_IMGS = [mj1, mj2, mj3, mj4, mj5, mj6, mj7, mj8, mj9]
 
 type MjTile = { id: number; type: number; removed: boolean }
 
+// 连连看 rule: two tiles match only if a line through empty cells can join them
+// with at most 2 turns. The line may travel one cell outside the board.
+const MJ_COLS = 6, MJ_ROWS = 3
+
+type LlkPt = { r: number; c: number }
+
+/** Corner points of a ≤2-turn path between tile indices a and b (incl. endpoints), or null. */
+function llkPath(a: number, b: number, occupied: boolean[]): LlkPt[] | null {
+  const A = { r: Math.floor(a / MJ_COLS), c: a % MJ_COLS }
+  const B = { r: Math.floor(b / MJ_COLS), c: b % MJ_COLS }
+  const empty = (r: number, c: number) =>
+    r < 0 || r >= MJ_ROWS || c < 0 || c >= MJ_COLS || !occupied[r * MJ_COLS + c]
+  // Straight run between two points sharing a row/col, exclusive of endpoints
+  const clear = (p: LlkPt, q: LlkPt): boolean => {
+    if (p.r === q.r) {
+      for (let c = Math.min(p.c, q.c) + 1; c < Math.max(p.c, q.c); c++) if (!empty(p.r, c)) return false
+      return true
+    }
+    if (p.c === q.c) {
+      for (let r = Math.min(p.r, q.r) + 1; r < Math.max(p.r, q.r); r++) if (!empty(r, p.c)) return false
+      return true
+    }
+    return false
+  }
+  // 0 turns
+  if ((A.r === B.r || A.c === B.c) && clear(A, B)) return [A, B]
+  // 1 turn
+  for (const m of [{ r: A.r, c: B.c }, { r: B.r, c: A.c }])
+    if (empty(m.r, m.c) && clear(A, m) && clear(m, B)) return [A, m, B]
+  // 2 turns: both corners share a row (or column), possibly outside the board
+  for (let r = -1; r <= MJ_ROWS; r++) {
+    const m1 = { r, c: A.c }, m2 = { r, c: B.c }
+    if (empty(m1.r, m1.c) && empty(m2.r, m2.c) && clear(A, m1) && clear(m1, m2) && clear(m2, B))
+      return [A, m1, m2, B]
+  }
+  for (let c = -1; c <= MJ_COLS; c++) {
+    const m1 = { r: A.r, c }, m2 = { r: B.r, c }
+    if (empty(m1.r, m1.c) && empty(m2.r, m2.c) && clear(A, m1) && clear(m1, m2) && clear(m2, B))
+      return [A, m1, m2, B]
+  }
+  return null
+}
+
+/** Any same-type pair joinable under the 连连看 rule? (tile ids equal array indices) */
+function llkHasMove(tiles: MjTile[]): boolean {
+  const occupied = tiles.map(t => !t.removed)
+  const alive = tiles.filter(t => !t.removed)
+  for (let i = 0; i < alive.length; i++)
+    for (let j = i + 1; j < alive.length; j++)
+      if (alive[i].type === alive[j].type && llkPath(alive[i].id, alive[j].id, occupied)) return true
+  return false
+}
+
+/** Permute the remaining tiles' types until at least one pair is joinable. */
+function llkReshuffle(tiles: MjTile[]): MjTile[] {
+  for (let tries = 0; tries < 50; tries++) {
+    const types = tiles.filter(t => !t.removed).map(t => t.type).sort(() => Math.random() - 0.5)
+    let k = 0
+    const next = tiles.map(t => t.removed ? t : { ...t, type: types[k++] })
+    if (llkHasMove(next)) return next
+  }
+  return tiles
+}
+
 function MahjongPage() {
   const active = useContext(PageActiveCtx)
 
-  const newGame = (): MjTile[] =>
-    Array.from({ length: 9 }, (_, t) => [t, t]).flat()   // 2 of each = 18 tiles
-      .sort(() => Math.random() - 0.5)
-      .map((type, id) => ({ id, type, removed: false }))
+  const newGame = (): MjTile[] => {
+    let ts: MjTile[] = []
+    for (let tries = 0; tries < 50; tries++) {
+      ts = Array.from({ length: 9 }, (_, t) => [t, t]).flat()   // 2 of each = 18 tiles
+        .sort(() => Math.random() - 0.5)
+        .map((type, id) => ({ id, type, removed: false }))
+      if (llkHasMove(ts)) break
+    }
+    return ts
+  }
 
   const [tiles,    setTiles]    = useState<MjTile[]>(() => newGame())
   const [selected, setSelected] = useState<number | null>(null)  // tile id
   const [matching, setMatching] = useState<ReadonlySet<number>>(new Set())  // ids being removed
+  const [rejected, setRejected] = useState<ReadonlySet<number>>(new Set())  // same type, no path
+  const [path,     setPath]     = useState<LlkPt[] | null>(null)  // connecting line being shown
+  const [shuffling, setShuffling] = useState(false)
 
   useEffect(() => {
-    if (active) { setTiles(newGame()); setSelected(null); setMatching(new Set()) }
+    if (active) {
+      setTiles(newGame()); setSelected(null); setMatching(new Set())
+      setRejected(new Set()); setPath(null); setShuffling(false)
+    }
   }, [active])  // eslint-disable-line react-hooks/exhaustive-deps
 
   const won = tiles.length > 0 && tiles.every(t => t.removed)
 
+  // Stuck board (tiles left but no joinable pair): flip tiles over, reshuffle, flip back
+  useEffect(() => {
+    if (!active || matching.size || shuffling) return
+    if (tiles.some(t => !t.removed) && !llkHasMove(tiles)) {
+      setSelected(null)
+      setShuffling(true)
+      playSound('turn')
+      const t = setTimeout(() => {
+        setTiles(ts => llkReshuffle(ts))
+        setShuffling(false)
+      }, 400)
+      return () => clearTimeout(t)
+    }
+  }, [tiles, matching, active])  // eslint-disable-line react-hooks/exhaustive-deps
+
   const tap = (id: number) => {
-    if (!active || won || matching.has(id)) return
+    if (!active || won || matching.has(id) || shuffling) return
     const tile = tiles.find(t => t.id === id)
     if (!tile || tile.removed) return
 
@@ -6776,15 +6867,28 @@ function MahjongPage() {
     } else {
       const prev = tiles.find(t => t.id === selected)
       if (prev && !prev.removed && prev.type === tile.type) {
-        // Match! Animate then remove
-        playSound('score')
-        const pair: ReadonlySet<number> = new Set([id, selected])
-        setMatching(pair)
-        setSelected(null)
-        setTimeout(() => {
-          setTiles(ts => ts.map(t => pair.has(t.id) ? { ...t, removed: true } : t))
-          setMatching(new Set())
-        }, 380)
+        // Same design — but 连连看 rule: only match if a ≤2-turn line joins them
+        const pts = llkPath(selected, id, tiles.map(t => !t.removed))
+        if (pts) {
+          // Match! Show the connecting line, animate, then remove
+          playSound('score')
+          const pair: ReadonlySet<number> = new Set([id, selected])
+          setMatching(pair)
+          setPath(pts)
+          setSelected(null)
+          setTimeout(() => {
+            setTiles(ts => ts.map(t => pair.has(t.id) ? { ...t, removed: true } : t))
+            setMatching(new Set())
+            setPath(null)
+          }, 380)
+        } else {
+          // No clear path — flash both tiles red
+          playSound('turn')
+          const rej: ReadonlySet<number> = new Set([id, selected])
+          setRejected(rej)
+          setSelected(null)
+          setTimeout(() => setRejected(new Set()), 420)
+        }
       } else {
         setSelected(id)               // switch selection
       }
@@ -6802,15 +6906,37 @@ function MahjongPage() {
     ro.observe(el); return () => ro.disconnect()
   }, [])
 
-  const COLS = 6, ROWS = 3, GAP = 24
+  const COLS = MJ_COLS, ROWS = MJ_ROWS, GAP = 24
   const ASPECT = 272 / 180  // tile height ÷ width
   const twByW = containerW > 0 ? Math.floor((containerW - GAP * (COLS - 1)) / COLS) : 70
   const twByH = containerH > 0 ? Math.floor((containerH - GAP * (ROWS - 1)) / ROWS / ASPECT) : 70
   const tileW = Math.min(twByW, twByH, 110)
   const tileH = Math.round(tileW * ASPECT)
+  const gridW = COLS * tileW + (COLS - 1) * GAP
+  const gridH = ROWS * tileH + (ROWS - 1) * GAP
+
+  // Grid point → pixel centre of that cell (works for cells outside the board too)
+  const px = (p: LlkPt) => ({
+    x: p.c * (tileW + GAP) + tileW / 2,
+    y: p.r * (tileH + GAP) + tileH / 2,
+  })
+
+  // Connecting line in pixels, with the ends pulled back from the tile centres
+  // to the tiles' edges (segments are axis-aligned, so only one axis shifts)
+  const linePts = useMemo(() => {
+    if (!path) return null
+    const pts = path.map(px)
+    const trimTo = (end: {x:number;y:number}, next: {x:number;y:number}) => {
+      end.x += Math.sign(next.x - end.x) * (tileW / 2)
+      end.y += Math.sign(next.y - end.y) * (tileH / 2)
+    }
+    trimTo(pts[0], pts[1])
+    trimTo(pts[pts.length - 1], pts[pts.length - 2])
+    return pts
+  }, [path, tileW, tileH])  // eslint-disable-line react-hooks/exhaustive-deps
 
   const caption = useMemo(() => (
-    <>Find two tiles that look the same and tap them!</>
+    <>Tap two tiles that look the same — a line with at most 2 bends must be able to join them!</>
   ), [])
 
   return (
@@ -6818,30 +6944,62 @@ function MahjongPage() {
       <div style={{ ...ch4CanvasStyle, flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: 10 }}>
         <div ref={containerRef} style={{
           flex: 1, minHeight: 0, minWidth: 0,
-          display: 'grid',
-          gridTemplateColumns: `repeat(${COLS}, ${tileW}px)`,
-          gridTemplateRows: `repeat(${ROWS}, ${tileH}px)`,
-          gap: GAP, alignContent: 'center', justifyContent: 'center',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
-          {tiles.map(t => (
-            <div key={t.id} onClick={() => tap(t.id)} style={{
-              width: tileW, height: tileH,
-              opacity: t.removed ? 0 : (matching.has(t.id) ? 0.35 : 1),
-              transform: matching.has(t.id) ? 'scale(0.82)' : 'scale(1)',
-              transition: 'opacity 0.38s ease, transform 0.38s ease',
-              cursor: t.removed || matching.has(t.id) ? 'default' : 'pointer',
-              outline: selected === t.id ? `3px solid ${YELLOW}` : 'none',
-              outlineOffset: 3,
-              borderRadius: 8,
-              pointerEvents: t.removed || matching.has(t.id) ? 'none' : 'auto',
-              WebkitTapHighlightColor: 'transparent',
-            }}>
-              {!t.removed && (
-                <img src={MJ_IMGS[t.type]} alt="" draggable={false}
-                  style={{ width: '100%', height: '100%', display: 'block', userSelect: 'none' }} />
-              )}
-            </div>
-          ))}
+          <div style={{
+            position: 'relative',
+            width: gridW, height: gridH,
+            display: 'grid',
+            gridTemplateColumns: `repeat(${COLS}, ${tileW}px)`,
+            gridTemplateRows: `repeat(${ROWS}, ${tileH}px)`,
+            gap: GAP,
+          }}>
+            {tiles.map(t => (
+              <div key={t.id} onClick={() => tap(t.id)} style={{
+                width: tileW, height: tileH,
+                opacity: t.removed ? 0 : (matching.has(t.id) ? 0.35 : 1),
+                transform: matching.has(t.id) ? 'scale(0.82)'
+                  : shuffling && !t.removed ? 'rotateY(90deg)' : 'scale(1)',
+                transition: 'opacity 0.38s ease, transform 0.38s ease',
+                cursor: t.removed || matching.has(t.id) ? 'default' : 'pointer',
+                outline: rejected.has(t.id) ? '3px solid #FF383C'
+                  : selected === t.id || matching.has(t.id) ? `3px solid ${YELLOW}` : 'none',
+                outlineOffset: 3,
+                borderRadius: 8,
+                pointerEvents: t.removed || matching.has(t.id) ? 'none' : 'auto',
+                WebkitTapHighlightColor: 'transparent',
+              }}>
+                {!t.removed && (
+                  <img src={MJ_IMGS[t.type]} alt="" draggable={false}
+                    style={{ width: '100%', height: '100%', display: 'block', userSelect: 'none' }} />
+                )}
+              </div>
+            ))}
+            {linePts && (
+              <svg width={gridW} height={gridH} style={{
+                position: 'absolute', inset: 0, overflow: 'visible', pointerEvents: 'none',
+              }}>
+                <polyline
+                  points={linePts.map(p => `${p.x},${p.y}`).join(' ')}
+                  fill="none" stroke={YELLOW} strokeWidth={6}
+                  strokeLinecap="round" strokeLinejoin="round" opacity={0.9} />
+              </svg>
+            )}
+            {shuffling && (
+              <div style={{
+                position: 'absolute', inset: 0, display: 'flex',
+                alignItems: 'center', justifyContent: 'center', pointerEvents: 'none',
+              }}>
+                <div style={{
+                  background: '#fff', border: '1.5px solid #e4e0d8', borderRadius: 14,
+                  padding: '10px 18px', fontSize: 20, fontWeight: 800, color: '#444',
+                  boxShadow: '0 4px 16px rgba(0,0,0,0.10)',
+                }}>
+                  🔀 Shuffle!
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
       <IntroText>{caption}</IntroText>

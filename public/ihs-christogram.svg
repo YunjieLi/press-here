@@ -1,0 +1,27 @@
+<svg width="300" height="300" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+  <!-- Outer circle -->
+  <circle cx="150" cy="150" r="120" fill="none" stroke="#1d3a6e" stroke-width="10"/>
+
+  <!-- Cross above IHS -->
+  <g fill="#1d3a6e">
+    <rect x="142" y="58" width="16" height="48"/>
+    <rect x="122" y="74" width="56" height="16"/>
+  </g>
+
+  <!-- IHS letters -->
+  <g fill="#1d3a6e" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="86" text-anchor="middle">
+    <text x="150" y="190">IHS</text>
+  </g>
+
+  <!-- Three nails below -->
+  <g fill="#1d3a6e" stroke="#1d3a6e" stroke-width="2" stroke-linejoin="round">
+    <!-- left nail (pointing down-left) -->
+    <path d="M118 206 L94 246 L101 250 L122 215 L130 219 L124 207 Z"/>
+    <!-- center nail (pointing straight down) -->
+    <path d="M150 206 L150 252 L158 252 L158 206 L166 206 L150 198 L134 206 Z" transform="translate(0,0)"/>
+    <path d="M146 206 L146 250 L154 250 L154 206 Z"/>
+    <path d="M138 206 L162 206 L150 196 Z"/>
+    <!-- right nail (pointing down-right), mirror of left -->
+    <path d="M182 206 L206 246 L199 250 L178 215 L170 219 L176 207 Z"/>
+  </g>
+</svg>

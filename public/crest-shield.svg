@@ -1,0 +1,92 @@
+<svg width="300" height="300" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="shieldClip">
+      <path d="M150 18 L228 40 L228 150 C228 215 195 255 150 282 C105 255 72 215 72 150 L72 40 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Laurel wreath -->
+  <g fill="none" stroke="#bdbdbd" stroke-width="3" stroke-linecap="round">
+    <!-- left branch -->
+    <path d="M70 80 C40 95 28 130 30 165 C32 200 50 230 78 250" stroke-width="4"/>
+    <g stroke="#bdbdbd">
+      <path d="M62 95 L38 85"/>
+      <path d="M58 115 L32 110"/>
+      <path d="M55 135 L28 135"/>
+      <path d="M55 155 L28 160"/>
+      <path d="M57 175 L31 183"/>
+      <path d="M62 195 L37 206"/>
+      <path d="M68 213 L46 227"/>
+      <path d="M74 232 L54 248"/>
+    </g>
+    <!-- right branch -->
+    <path d="M230 80 C260 95 272 130 270 165 C268 200 250 230 222 250" stroke-width="4"/>
+    <g stroke="#bdbdbd">
+      <path d="M238 95 L262 85"/>
+      <path d="M242 115 L268 110"/>
+      <path d="M245 135 L272 135"/>
+      <path d="M245 155 L272 160"/>
+      <path d="M243 175 L269 183"/>
+      <path d="M238 195 L263 206"/>
+      <path d="M232 213 L254 227"/>
+      <path d="M226 232 L246 248"/>
+    </g>
+  </g>
+
+  <!-- Shield outer border -->
+  <path d="M150 14 L232 38 L232 150 C232 218 197 260 150 288 C103 260 68 218 68 150 L68 38 Z"
+        fill="#1d3a6e" stroke="#1d3a6e" stroke-width="2"/>
+
+  <!-- Shield gold field (slightly inset) -->
+  <path d="M150 24 L222 46 L222 150 C222 210 192 248 150 274 C108 248 78 210 78 150 L78 46 Z"
+        fill="#cfa23a"/>
+
+  <g clip-path="url(#shieldClip)">
+    <!-- re-clip to the inset gold shape for the cross pattern -->
+    <path d="M150 24 L222 46 L222 150 C222 210 192 248 150 274 C108 248 78 210 78 150 L78 46 Z" fill="#cfa23a"/>
+
+    <!-- Black cross arms with arrow heads, four directions -->
+    <g fill="#1b1b1b">
+      <!-- vertical bar -->
+      <rect x="132" y="20" width="36" height="260"/>
+      <!-- horizontal bar -->
+      <rect x="40" y="132" width="260" height="36"/>
+
+      <!-- up arrow -->
+      <path d="M150 20 L120 70 L180 70 Z"/>
+      <!-- down arrow -->
+      <path d="M150 280 L120 230 L180 230 Z"/>
+      <!-- left arrow -->
+      <path d="M40 150 L90 120 L90 180 Z"/>
+      <!-- right arrow -->
+      <path d="M300 150 L250 120 L250 180 Z"/>
+
+      <!-- diagonal accents (triangular quadrant fills like in source) -->
+      <path d="M150 150 L78 150 L78 60 Z" opacity="0"/>
+    </g>
+  </g>
+
+  <!-- Re-apply shield outline on top to clean edges -->
+  <path d="M150 24 L222 46 L222 150 C222 210 192 248 150 274 C108 248 78 210 78 150 L78 46 Z"
+        fill="none" stroke="#1d3a6e" stroke-width="4"/>
+
+  <!-- Fleur-de-lis -->
+  <g transform="translate(150,150)" fill="#ffffff">
+    <path d="M0 -48
+             C -10 -48 -16 -38 -12 -28
+             C -16 -30 -22 -26 -22 -18
+             C -22 -8 -12 -2 -2 -4
+             L -2 6
+             C -10 8 -16 14 -16 22
+             L -6 22
+             C -6 16 -2 12 0 10
+             C 2 12 6 16 6 22
+             L 16 22
+             C 16 14 10 8 2 6
+             L 2 -4
+             C 12 -2 22 -8 22 -18
+             C 22 -26 16 -30 12 -28
+             C 16 -38 10 -48 0 -48 Z"/>
+    <rect x="-3" y="22" width="6" height="14"/>
+  </g>
+</svg>
